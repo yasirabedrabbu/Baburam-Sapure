@@ -1,15 +1,75 @@
 import React, {useMemo} from "react";
+import {random} from "remotion";
 import * as THREE from "three";
+import {C} from "../config";
 
 export type V3 = [number, number, number];
+type Kind = "skin" | "cloth" | "scale";
 
-export const Toy: React.FC<{color: string; emissive?: number}> = ({color, emissive = 0.06}) => (
-  <meshPhysicalMaterial color={color} roughness={0.28} clearcoat={1} clearcoatRoughness={0.2} emissive={color} emissiveIntensity={emissive} />
-);
+const cache: Partial<Record<Kind, THREE.CanvasTexture>> = {};
+/** Light grey textures drawn in code; the material colour tints them. */
+const surface = (kind: Kind) => {
+  if (cache[kind]) return cache[kind]!;
+  const c = document.createElement("canvas");
+  c.width = c.height = 512;
+  const g = c.getContext("2d")!;
+  g.fillStyle = "#F4F0EC";
+  g.fillRect(0, 0, 512, 512);
+  const r = (k: string, i: number) => random(`${kind}-${k}-${i}`);
+  if (kind === "skin") {
+    for (let i = 0; i < 70; i++) {
+      g.fillStyle = i % 2 ? "rgba(190,80,60,0.07)" : "rgba(120,80,50,0.07)";
+      g.beginPath(); g.arc(r("bx", i) * 512, r("by", i) * 512, 12 + r("br", i) * 38, 0, Math.PI * 2); g.fill();
+    }
+    for (let i = 0; i < 9000; i++) {
+      g.fillStyle = i % 5 ? "rgba(110,60,45,0.28)" : "rgba(255,255,255,0.7)";
+      g.beginPath(); g.arc(r("x", i) * 512, r("y", i) * 512, 0.6 + r("s", i) * 1.3, 0, Math.PI * 2); g.fill();
+    }
+  } else if (kind === "cloth") {
+    g.fillStyle = "rgba(0,0,0,0.16)";
+    for (let i = 0; i < 512; i += 8) { g.fillRect(i, 0, 3, 512); g.fillRect(0, i, 512, 3); }
+  } else {
+    g.strokeStyle = "rgba(0,0,0,0.38)";
+    g.lineWidth = 4;
+    for (let y = 0; y <= 16; y++)
+      for (let x = 0; x <= 16; x++) { g.beginPath(); g.arc(x * 32 + (y % 2) * 16, y * 32, 18, 0, Math.PI); g.stroke(); }
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.colorSpace = THREE.SRGBColorSpace;
+  if (kind === "cloth") t.repeat.set(3, 2);
+  if (kind === "scale") t.repeat.set(6, 3);
+  cache[kind] = t;
+  return t;
+};
+
+const kindOf = (color: string): Kind | null => {
+  if (color === C.skin) return "skin";
+  if (color === C.green || color === C.orange) return "scale";
+  if (color === C.gold || color === C.red || color === C.teal) return "cloth";
+  return null;
+};
+
+export const Toy: React.FC<{color: string; emissive?: number}> = ({color, emissive = 0.015}) => {
+  const kind = kindOf(color);
+  const map = kind ? surface(kind) : null;
+  const skin = kind === "skin";
+  const cloth = kind === "cloth";
+  return (
+    <meshPhysicalMaterial
+      key={kind ?? "plain"}
+      color={color} map={map} bumpMap={map} bumpScale={skin ? 1.2 : 2.5}
+      roughness={skin ? 0.58 : cloth ? 0.8 : 0.34}
+      clearcoat={skin ? 0.12 : cloth ? 0 : 0.6} clearcoatRoughness={0.3}
+      sheen={skin ? 0.7 : cloth ? 0.5 : 0} sheenColor={skin ? "#FF7050" : "#FFF0D0"} sheenRoughness={0.5}
+      emissive={color} emissiveIntensity={emissive}
+    />
+  );
+};
 
 export const Ball: React.FC<{p: V3; r: number; color: string; s?: V3; emissive?: number}> = ({p, r, color, s, emissive}) => (
   <mesh position={p} scale={s}>
-    <sphereGeometry args={[r, 28, 20]} />
+    <sphereGeometry args={[r, 40, 30]} />
     <Toy color={color} emissive={emissive} />
   </mesh>
 );
@@ -23,7 +83,7 @@ export const Bone: React.FC<{a: V3; b: V3; r: number; color: string}> = ({a, b, 
   const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
   return (
     <mesh position={mid} quaternion={q}>
-      <capsuleGeometry args={[r, length, 6, 16]} />
+      <capsuleGeometry args={[r, length, 6, 20]} />
       <Toy color={color} />
     </mesh>
   );
