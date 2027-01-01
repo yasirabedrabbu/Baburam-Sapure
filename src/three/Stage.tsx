@@ -166,6 +166,23 @@ const mandala = () => {
   return new THREE.CanvasTexture(c);
 };
 
+/** Soft volumetric moonlight & warm lantern fog cones for night village depth. */
+export const VolumetricFog: React.FC<{frame: number; light: string}> = ({frame, light}) => {
+  const sway = Math.sin(frame / 90) * 0.18;
+  return (
+    <group>
+      <mesh position={[1.8 + sway, 4.6, -2.5]} rotation={[0.18, 0, -0.32]}>
+        <coneGeometry args={[3.8, 11.5, 24, 1, true]} />
+        <meshBasicMaterial color={light} transparent opacity={0.045} side={THREE.DoubleSide} depthWrite={false} blending={THREE.AdditiveBlending} fog={false} />
+      </mesh>
+      <mesh position={[-2.4 - sway, 4.4, -3.2]} rotation={[0.14, 0, 0.28]}>
+        <coneGeometry args={[3.2, 10.5, 24, 1, true]} />
+        <meshBasicMaterial color={C.cream} transparent opacity={0.032} side={THREE.DoubleSide} depthWrite={false} blending={THREE.AdditiveBlending} fog={false} />
+      </mesh>
+    </group>
+  );
+};
+
 /** Custom GLSL water shader surrounding the courtyard stage. */
 export const Water: React.FC<{frame: number; light: string; level: number}> = ({frame, light, level}) => {
   const uniforms = useMemo(

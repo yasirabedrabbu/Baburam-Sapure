@@ -58,11 +58,11 @@ export const Toy: React.FC<{color: string; emissive?: number}> = ({color, emissi
   return (
     <meshPhysicalMaterial
       key={kind ?? "plain"}
-      color={color} map={map} bumpMap={map} bumpScale={skin ? 1.2 : 2.5}
-      roughness={skin ? 0.58 : cloth ? 0.8 : 0.34}
-      clearcoat={skin ? 0.12 : cloth ? 0 : 0.6} clearcoatRoughness={0.3}
-      sheen={skin ? 0.7 : cloth ? 0.5 : 0} sheenColor={skin ? "#FF7050" : "#FFF0D0"} sheenRoughness={0.5}
-      emissive={color} emissiveIntensity={emissive}
+      color={color} map={map} bumpMap={map} bumpScale={skin ? 1.5 : 2.5}
+      roughness={skin ? 0.52 : cloth ? 0.8 : 0.32}
+      clearcoat={skin ? 0.18 : cloth ? 0 : 0.6} clearcoatRoughness={skin ? 0.42 : 0.3}
+      sheen={skin ? 0.95 : cloth ? 0.55 : 0} sheenColor={skin ? "#FF5A3C" : "#FFF0D0"} sheenRoughness={skin ? 0.45 : 0.5}
+      emissive={skin ? "#C95232" : color} emissiveIntensity={skin ? 0.06 : emissive}
     />
   );
 };

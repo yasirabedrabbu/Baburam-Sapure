@@ -13,7 +13,7 @@ import {Env, Filters, Particles} from "./three/fx";
 import {Basket, Shell} from "./three/Props";
 import {Sapure} from "./three/Sapure";
 import {Snake} from "./three/Snake";
-import {Background, Floor, Water} from "./three/Stage";
+import {Background, Floor, VolumetricFog, Water} from "./three/Stage";
 
 const clamp = {extrapolateLeft: "clamp", extrapolateRight: "clamp"} as const;
 
@@ -127,16 +127,19 @@ export const Video: React.FC = () => {
 
   const lights = (
     <>
-      <hemisphereLight args={[mood.light, "#120814", 0.4 * intro]} />
+      <hemisphereLight args={[mood.light, "#2A1520", 0.52 * intro]} />
       <directionalLight
-        position={[4.5, 6, 5]} intensity={2.7 * intro} color="#FFD9A8" castShadow
-        shadow-mapSize={[2048, 2048]} shadow-normalBias={0.03} shadow-radius={5}
+        position={[4.5, 6, 5]} intensity={2.9 * intro} color="#FFD4A0" castShadow
+        shadow-mapSize={[2048, 2048]} shadow-normalBias={0.03} shadow-radius={6}
         shadow-camera-left={-6} shadow-camera-right={6} shadow-camera-top={7} shadow-camera-bottom={-5}
       />
-      <directionalLight position={[-5, 4, -3]} intensity={3.2} color={mood.light} />
-      <pointLight position={[-2.5, 1, 3]} intensity={4 * intro} color="#6FA8FF" />
+      <directionalLight position={[-5, 4, -3]} intensity={3.4} color={mood.light} />
+      <pointLight position={[-2.5, 1, 3]} intensity={4.2 * intro} color="#6FA8FF" />
+      <pointLight position={[0, 0.45, 2.2]} intensity={3.2 * intro} color="#FF9E5E" distance={7} decay={2} />
     </>
   );
+
+  const dofBlur = cut.shot === "face" ? 8 : ["basket", "snakeL", "snakeR"].includes(cut.shot) ? 5.5 : 3;
 
   return (
     <AbsoluteFill style={{background: `linear-gradient(180deg, ${mood.top}, ${mood.bottom} 62%, ${mood.top})`}}>
@@ -144,17 +147,18 @@ export const Video: React.FC = () => {
       <Lens />
       <AbsoluteFill style={{filter: "url(#lens)"}}>
         <AbsoluteFill style={{filter: "url(#grade)"}}>
-          <AbsoluteFill style={{filter: `url(#bloom) blur(${cut.shot === "face" ? 6 : 2.5}px)`}}>
-            <ThreeCanvas width={W} height={H} camera={{fov: 40}} gl={{alpha: true}}>
-              <fog attach="fog" args={[mood.bottom, 18, 52]} />
+          <AbsoluteFill style={{filter: `url(#bloom) blur(${dofBlur}px)`}}>
+            <ThreeCanvas width={W} height={H} camera={{fov: 38}} gl={{alpha: true}}>
+              <fog attach="fog" args={[mood.bottom, 16, 48]} />
               <Camera position={position} target={target} />
-              <Env intensity={0.25 * intro} />
+              <Env intensity={0.28 * intro} />
               {lights}
               <Background frame={frame} light={mood.light} />
+              <VolumetricFog frame={frame} light={mood.light} />
             </ThreeCanvas>
           </AbsoluteFill>
           <AbsoluteFill style={{filter: "url(#bloom)"}}>
-            <ThreeCanvas width={W} height={H} shadows="soft" camera={{fov: 40}} gl={{alpha: true}}>
+            <ThreeCanvas width={W} height={H} shadows="soft" camera={{fov: 38}} gl={{alpha: true}}>
               <Camera position={position} target={target} />
               <Env intensity={0.55 * intro} />
               {lights}
