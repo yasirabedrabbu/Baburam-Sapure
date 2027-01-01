@@ -13,7 +13,7 @@ import {Env, Filters, Particles} from "./three/fx";
 import {Basket, Shell} from "./three/Props";
 import {Sapure} from "./three/Sapure";
 import {Snake} from "./three/Snake";
-import {Background, Floor} from "./three/Stage";
+import {Background, Floor, Water} from "./three/Stage";
 
 const clamp = {extrapolateLeft: "clamp", extrapolateRight: "clamp"} as const;
 
@@ -121,6 +121,9 @@ export const Video: React.FC = () => {
   const lines = between(23, 26) || between(33, 43) || between(48, 55);
   const fade = interpolate(t, [59.5, 61.5], [0, 1], clamp);
   const intro = interpolate(t, [0, 2], [0.15, 1], clamp);
+  // 3D audio: distance attenuation from camera to performer center [0, 2, 0]
+  const camDist = Math.hypot(position[0], position[1] - 2, position[2]);
+  const audioVol = Math.max(0.78, Math.min(1, 1.08 - (camDist - 4) * 0.022));
 
   const lights = (
     <>
@@ -156,6 +159,7 @@ export const Video: React.FC = () => {
               <Env intensity={0.55 * intro} />
               {lights}
               <Floor frame={frame} light={mood.light} level={level} />
+              <Water frame={frame} light={mood.light} level={level} />
               <Sapure frame={frame} t={t} open={open} eyes={eyes} shades={snake.shades}
                 stick={between(37.95, 44.25) || between(53.5, 55.38)} flute={between(33.2, 37.9)} />
               <Snake side={-1} {...snake} />
@@ -170,6 +174,9 @@ export const Video: React.FC = () => {
       </AbsoluteFill>
       <AbsoluteFill style={{background: `radial-gradient(ellipse at 50% 45%, transparent 55%, ${C.ink} 125%)`, opacity: 0.8}} />
       <Grain frame={frame} />
+      {/* Subtle cinematic letterbox framing */}
+      <div style={{position: "absolute", top: 0, left: 0, right: 0, height: 84, background: `linear-gradient(180deg, ${C.ink}, transparent)`, opacity: 0.72, pointerEvents: "none"}} />
+      <div style={{position: "absolute", bottom: 0, left: 0, right: 0, height: 84, background: `linear-gradient(0deg, ${C.ink}, transparent)`, opacity: 0.72, pointerEvents: "none"}} />
       {lines && (
         <svg width={W} height={H} style={{position: "absolute"}}>
           {Array.from({length: 46}, (_, k) => {
@@ -182,7 +189,7 @@ export const Video: React.FC = () => {
       )}
       <Captions frame={frame} />
       {fade > 0 && <AbsoluteFill style={{background: C.ink, opacity: fade}} />}
-      <Audio src={staticFile("audio.wav")} />
+      <Audio src={staticFile("audio.wav")} volume={audioVol} />
     </AbsoluteFill>
   );
 };

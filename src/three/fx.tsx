@@ -68,10 +68,16 @@ export const Particles: React.FC<{frame: number; color: string; level: number}> 
     0.5 + random(`fy${i}`) * 5 + Math.cos(frame / 40 + i * 2) * 0.35,
     (random(`fz${i}`) - 0.5) * 7,
   ]);
+  const mist: V3[] = Array.from({length: 54}, (_, i) => {
+    const a = (i / 54) * Math.PI * 2 + frame * 0.0025;
+    const r = 5.2 + random(`mr${i}`) * 3.8;
+    return [Math.sin(a) * r, 0.14 + Math.sin(frame / 45 + i * 1.7) * 0.08, Math.cos(a) * r];
+  });
   return (
     <group>
       <GlowPoints points={embers} colors={[C.gold, C.yellow]} size={0.13} />
       <GlowPoints points={flies} colors={[color, C.yellow, C.white]} size={0.18 + level * 0.14} />
+      <GlowPoints points={mist} colors={[color, C.cream]} size={0.34 + level * 0.12} opacity={0.32} />
     </group>
   );
 };

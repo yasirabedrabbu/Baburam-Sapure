@@ -166,6 +166,97 @@ const mandala = () => {
   return new THREE.CanvasTexture(c);
 };
 
+/** Custom GLSL water shader surrounding the courtyard stage. */
+export const Water: React.FC<{frame: number; light: string; level: number}> = ({frame, light, level}) => {
+  const uniforms = useMemo(
+    () => ({
+      uTime: {value: 0},
+      uColor: {value: new THREE.Color(light)},
+      uDeep: {value: new THREE.Color("#070B1A")},
+      uMoon: {value: new THREE.Color(C.cream)},
+      uLevel: {value: 0},
+    }),
+    []
+  );
+  useLayoutEffect(() => {
+    uniforms.uTime.value = frame / 60;
+    uniforms.uColor.value.set(light);
+    uniforms.uLevel.value = level;
+  });
+
+  const vertexShader = /* glsl */ `
+    uniform float uTime;
+    uniform float uLevel;
+    varying vec3 vWorld;
+    varying vec2 vUv;
+    varying float vWave;
+    void main() {
+      vUv = uv;
+      vec3 pos = position;
+      float d = length(pos.xy);
+      float w1 = sin(pos.x * 1.6 + uTime * 1.9) * cos(pos.y * 1.3 - uTime * 1.4);
+      float w2 = sin(d * 3.2 - uTime * 3.1) * (0.6 + uLevel * 0.6);
+      float w = (w1 * 0.035 + w2 * 0.025) * smoothstep(4.2, 6.0, d);
+      pos.z += w;
+      vWave = w;
+      vec4 world = modelMatrix * vec4(pos, 1.0);
+      vWorld = world.xyz;
+      gl_Position = projectionMatrix * viewMatrix * world;
+    }
+  `;
+
+  const fragmentShader = /* glsl */ `
+    uniform float uTime;
+    uniform vec3 uColor;
+    uniform vec3 uDeep;
+    uniform vec3 uMoon;
+    uniform float uLevel;
+    varying vec3 vWorld;
+    varying vec2 vUv;
+    varying float vWave;
+    void main() {
+      float dist = length(vWorld.xz);
+      vec3 n = normalize(vec3(
+        cos(vWorld.x * 2.1 + uTime * 2.2) * 0.14 + sin(dist * 3.8 - uTime * 3.1) * 0.08,
+        1.0,
+        sin(vWorld.z * 2.0 - uTime * 1.8) * 0.14 + cos(dist * 3.8 - uTime * 3.1) * 0.08
+      ));
+      vec3 v = normalize(cameraPosition - vWorld);
+      float fresnel = pow(1.0 - max(dot(n, v), 0.0), 3.0);
+      vec3 moonDir = normalize(vec3(0.0, 0.35, -1.0));
+      vec3 h = normalize(moonDir + v);
+      float spec = pow(max(dot(n, h), 0.0), 72.0) * (1.2 + uLevel * 0.8);
+      float rim = smoothstep(5.6, 4.35, dist) * (0.55 + 0.35 * sin(dist * 10.0 - uTime * 3.5));
+      float outer = smoothstep(14.8, 9.5, dist);
+      vec3 col = mix(uDeep, uColor * 0.55, fresnel * 0.75 + rim * 0.5);
+      col += uMoon * spec * 1.15;
+      col += uColor * rim * (0.5 + uLevel * 0.45);
+      col += vec3(0.04, 0.06, 0.1) * smoothstep(-0.02, 0.04, vWave);
+      gl_FragColor = vec4(col, 0.88 * outer);
+    }
+  `;
+
+  return (
+    <group>
+      {/* Stone stage curb separating courtyard floor from water */}
+      <mesh rotation={[Math.PI / 2, 0, 0]} position={[0, 0.02, 0]} receiveShadow castShadow>
+        <torusGeometry args={[4.45, 0.11, 14, 72]} />
+        <meshStandardMaterial color="#4B3242" roughness={0.62} metalness={0.25} />
+      </mesh>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.05, 0]}>
+        <ringGeometry args={[4.4, 15.2, 84, 16]} />
+        <shaderMaterial
+          uniforms={uniforms}
+          vertexShader={vertexShader}
+          fragmentShader={fragmentShader}
+          transparent
+          depthWrite={false}
+        />
+      </mesh>
+    </group>
+  );
+};
+
 export const Floor: React.FC<{frame: number; light: string; level: number}> = ({frame, light, level}) => {
   const map = useMemo(mandala, []);
   const spots = useMemo(() => Array.from({length: 24}, (_, i) => {

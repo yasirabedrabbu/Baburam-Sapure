@@ -4,6 +4,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
+    paths-ignore: ["**.md"]
 
 concurrency:
   group: render
@@ -23,7 +24,10 @@ jobs:
         with:
           node-version: 24
           cache: npm
+      - name: Check audio
+        run: test -f public/audio.wav || { echo "public/audio.wav is missing"; exit 1; }
       - run: npm ci
+      - run: npm run typecheck
       - run: npx remotion browser ensure
       - name: Render part
         run: |
